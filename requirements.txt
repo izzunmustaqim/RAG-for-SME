@@ -1,0 +1,32 @@
+# FastAPI & Server
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
+gunicorn==23.0.0
+python-multipart==0.0.20
+websockets==14.2
+
+# LangChain
+langchain>=0.3.14
+langchain-community>=0.3.14
+langchain-core>=0.3.47
+langchain-ollama>=0.3.0
+langchain-openai>=0.3.0
+langchain-chroma>=0.2.2
+
+# Vector Database
+chromadb==0.6.3
+
+# Document Processing
+pymupdf==1.25.3
+unstructured[pdf]==0.16.12
+
+# Database
+sqlalchemy==2.0.36
+aiosqlite==0.20.0
+
+# Utilities
+pydantic==2.10.4
+pydantic-settings==2.7.1
+python-dotenv==1.0.1
+httpx==0.28.1
+aiofiles==24.1.0

@@ -1,0 +1,106 @@
+# =============================================================================
+# RAG Knowledge Base — Docker Compose (Multi-Service Orchestration)
+# =============================================================================
+# Services: FastAPI App + ChromaDB + Ollama
+# Usage:
+#   docker compose up --build        (start all services)
+#   docker compose down              (stop all services)
+#   docker compose logs -f api       (view API logs)
+# =============================================================================
+
+services:
+
+  # ---------------------------------------------------------------------------
+  # FastAPI Application (RAG Backend + Chat UI)
+  # ---------------------------------------------------------------------------
+  api:
+    build: .
+    container_name: rag-api
+    ports:
+      - "8000:8000"
+    environment:
+      - LLM_PROVIDER=${LLM_PROVIDER:-ollama}
+      - OLLAMA_BASE_URL=http://ollama:11434
+      - OLLAMA_MODEL=${OLLAMA_MODEL:-llama3.1}
+      - EMBEDDING_MODEL=${EMBEDDING_MODEL:-nomic-embed-text}
+      - OPENAI_API_KEY=${OPENAI_API_KEY:-}
+      - CHROMA_HOST=chroma
+      - CHROMA_PORT=8000
+      - CHUNK_SIZE=${CHUNK_SIZE:-1000}
+      - CHUNK_OVERLAP=${CHUNK_OVERLAP:-200}
+      - TOP_K_RESULTS=${TOP_K_RESULTS:-5}
+      - DATABASE_URL=sqlite+aiosqlite:///./data/knowledge_base.db
+      - LOG_LEVEL=${LOG_LEVEL:-info}
+      - MAX_UPLOAD_SIZE_MB=${MAX_UPLOAD_SIZE_MB:-50}
+    volumes:
+      - app_data:/app/data
+      - app_uploads:/app/uploads
+    depends_on:
+      chroma:
+        condition: service_started
+      ollama:
+        condition: service_started
+    restart: unless-stopped
+    networks:
+      - rag-network
+
+  # ---------------------------------------------------------------------------
+  # ChromaDB — Vector Database (Persistent Server Mode)
+  # ---------------------------------------------------------------------------
+  chroma:
+    image: chromadb/chroma:0.6.3
+    container_name: rag-chroma
+    ports:
+      - "8001:8000"
+    environment:
+      - IS_PERSISTENT=TRUE
+      - ALLOW_RESET=TRUE
+      - ANONYMIZED_TELEMETRY=FALSE
+    volumes:
+      - chroma_data:/chroma/chroma
+    restart: unless-stopped
+    networks:
+      - rag-network
+
+  # ---------------------------------------------------------------------------
+  # Ollama — Local LLM Server (Privacy Mode)
+  # ---------------------------------------------------------------------------
+  ollama:
+    image: ollama/ollama:latest
+    container_name: rag-ollama
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+    restart: unless-stopped
+    networks:
+      - rag-network
+    # To enable GPU support, uncomment the following:
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: 1
+    #           capabilities: [gpu]
+
+# =============================================================================
+# Persistent Volumes
+# =============================================================================
+volumes:
+  app_data:
+    name: rag-app-data
+  app_uploads:
+    name: rag-app-uploads
+  chroma_data:
+    name: rag-chroma-data
+  ollama_data:
+    name: rag-ollama-data
+
+# =============================================================================
+# Internal Network
+# =============================================================================
+networks:
+  rag-network:
+    name: rag-network
+    driver: bridge
